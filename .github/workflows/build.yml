@@ -1,0 +1,35 @@
+name: build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  pkg:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 zstd
+          echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+      - name: OpenOrbis v0.5.4 and OpenSSL 1.1 (for PkgTool.Core)
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -sSfLo oo.tar.gz https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
+          curl -sSfLo ssl.conda https://conda.anaconda.org/conda-forge/linux-64/openssl-1.1.1w-hd590300_0.conda
+          printf '%s  %s\n' 3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526 oo.tar.gz 4fe19885c77f0758084feb54954bd1977dfeeab7134fba0a1d9c0cfff821d6bd ssl.conda | sha256sum -c -
+          tar xzf oo.tar.gz
+          unzip -q ssl.conda -d conda
+          mkdir ssl && zstd -dc conda/pkg-*.tar.zst | tar -xf - -C ssl
+          echo "OO_PS4_TOOLCHAIN=$RUNNER_TEMP/OpenOrbis/PS4Toolchain" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/ssl/lib" >> "$GITHUB_ENV"
+      - name: Build
+        run: bash build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ps4-hdd-doctor
+          path: |
+            out/*.pkg
+            out/eboot.bin
+            out/app.elf
+          if-no-files-found: error
