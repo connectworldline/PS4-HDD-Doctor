@@ -1,0 +1,22 @@
+Dashboard
+Storage
+Diagnostics
+Settings
+Exit
+Free
+Total
+Unavailable
+Source path
+Drive health
+SMART
+Disk temperature
+Storage query
+Successful
+Failed
+Low free space. Back up important data.
+May not equal whole-drive capacity.
+Cross: refresh
+Language
+Cross: change language
+Press Cross to exit.
+Automatic

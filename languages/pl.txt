@@ -1,0 +1,22 @@
+Przegląd
+Dysk
+Diagnostyka
+Ustawienia
+Wyjście
+Wolne
+Razem
+Niedostępne
+Ścieżka źródłowa
+Stan dysku
+SMART
+Temperatura dysku
+Odczyt dysku
+Udany
+Nieudany
+Mało miejsca. Zrób kopię ważnych danych.
+Może różnić się od pojemności całego dysku.
+Krzyżyk: odśwież
+Język
+Krzyżyk: zmień język
+Naciśnij krzyżyk, aby wyjść.
+Automatyczny
