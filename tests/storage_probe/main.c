@@ -67,7 +67,13 @@ int main(void) {
     static const char *const paths[] = {"/app0", "/download0", "/data", "/user", "/"};
     int32_t user = 0;
     int pad = -1;
-    if (gfx_init()) goto done;
+    if (gfx_init()) {
+        // The splash screen must be hidden on every path, or it never
+        // disappears and the app looks like a frozen gray screen.
+        sceSystemServiceHideSplashScreen();
+        sceKernelSleep(3);
+        goto done;
+    }
     show();
     sceSystemServiceHideSplashScreen();
     for (size_t i = 0; i < sizeof paths / sizeof *paths; i++) probe(paths[i]);

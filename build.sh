@@ -4,8 +4,10 @@ set -euo pipefail
 T="${OO_PS4_TOOLCHAIN:?set OO_PS4_TOOLCHAIN}"; B="$T/bin/linux"; S="$T/samples/hello_world"
 if [ "${1:-app}" = probe ]; then
   SRC="tests/storage_probe/main.c src/ui/gfx.c"; OUT=out-probe; TID=HDDD00002; NAME="HDD Doctor Probe"; LABEL=PS4HDDPROBE00000
+elif [ "${1:-app}" = modprobe ]; then
+  SRC="tests/module_probe/main.c src/ui/gfx.c"; OUT=out-modprobe; TID=HDDD00004; NAME="HDD Doctor Module Probe"; LABEL=PS4HDDMODPROBE00
 else
-  SRC=src/main.c; OUT=out; TID=HDDD00001; NAME="PS4 HDD Doctor"; LABEL=PS4HDDDOCTOR0000
+  SRC="src/main.c src/storage/storage.c src/ui/gfx.c"; OUT=out; TID=HDDD00001; NAME="PS4 HDD Doctor"; LABEL=PS4HDDDOCTOR0000
 fi
 ID=IV0000-${TID}_00-$LABEL
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
@@ -16,7 +18,6 @@ cp "$S/sce_module/"*.prx sce_module/
 cp "$S/sce_sys/about/right.sprx" sce_sys/about/
 cp "$S/sce_sys/icon0.png" sce_sys/
 OBJS=(); LIBS=(-lc -lkernel -lSceSystemService); EXTRA=""
-[ "${1:-app}" = probe ] || SRC="src/main.c src/storage/storage.c src/ui/gfx.c"
   LIBS+=(-lSceVideoOut -lScePad -lSceUserService -lSceSysmodule -lSceFreeType)
   mkdir -p assets/fonts assets/misc
   cp "${FONT:-/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}" assets/fonts/font.ttf
