@@ -3,7 +3,7 @@
 set -euo pipefail
 T="${OO_PS4_TOOLCHAIN:?set OO_PS4_TOOLCHAIN}"; B="$T/bin/linux"; S="$T/samples/hello_world"
 if [ "${1:-app}" = probe ]; then
-  SRC=tests/storage_probe/main.c; OUT=out-probe; TID=HDDD00002; NAME="HDD Doctor Probe"; LABEL=PS4HDDPROBE00000
+  SRC="tests/storage_probe/main.c src/ui/gfx.c"; OUT=out-probe; TID=HDDD00002; NAME="HDD Doctor Probe"; LABEL=PS4HDDPROBE00000
 else
   SRC=src/main.c; OUT=out; TID=HDDD00001; NAME="PS4 HDD Doctor"; LABEL=PS4HDDDOCTOR0000
 fi
@@ -16,16 +16,14 @@ cp "$S/sce_module/"*.prx sce_module/
 cp "$S/sce_sys/about/right.sprx" sce_sys/about/
 cp "$S/sce_sys/icon0.png" sce_sys/
 OBJS=(); LIBS=(-lc -lkernel -lSceSystemService); EXTRA=""
-if [ "${1:-app}" != probe ]; then
-  SRC="src/main.c src/storage/storage.c src/ui/gfx.c"
+[ "${1:-app}" = probe ] || SRC="src/main.c src/storage/storage.c src/ui/gfx.c"
   LIBS+=(-lSceVideoOut -lScePad -lSceUserService -lSceSysmodule -lSceFreeType)
   mkdir -p assets/fonts assets/misc
   cp "${FONT:-/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}" assets/fonts/font.ttf
   cp /usr/share/doc/fonts-dejavu-core/copyright assets/misc/font-license.txt
   cp "$ROOT/languages/"*.txt assets/misc/
-  for f in assets/misc/??.txt; do test "$(wc -l < $f)" = 22; done
+  for f in assets/misc/??.txt; do test "$(wc -l < $f)" = 23; done
   EXTRA="assets/fonts/font.ttf assets/misc/font-license.txt $(echo assets/misc/??.txt)"
-fi
 for f in $SRC; do
   o=$(basename "${f%.c}").o; OBJS+=("$o")
   clang --target=x86_64-pc-freebsd12-elf -std=c11 -Wall -Wextra -O2 -fPIC -funwind-tables \

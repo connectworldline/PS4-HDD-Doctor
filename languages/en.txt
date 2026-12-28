@@ -20,3 +20,4 @@ Language
 Cross: change language
 Press Cross to exit.
 Automatic
+Used

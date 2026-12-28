@@ -9,7 +9,7 @@
 #include "ui/gfx.h"
 
 enum { DASH, STOR, DIAG, SETT, EXIT, FREE, TOTAL, NA, SRC, HEALTH, SMART, TEMP, STATUS,
-       OK, FAIL, LOW, NOTE, REFRESH, LANG, CHANGE, QUIT, AUTO, NSTR };
+       OK, FAIL, LOW, NOTE, REFRESH, LANG, CHANGE, QUIT, AUTO, USED, NSTR };
 static const char *const codes[] = {"en", "ru", "pl", "uk"};
 static char text[NSTR][160];
 static storage_info info;
@@ -49,52 +49,75 @@ static int system_lang(void) { // the SDK has no Ukrainian code: choose it in Se
 }
 
 static void row(int y, int label, const char *value) {
-    gfx_text(560, y, 0x8B949E, text[label]);
-    gfx_text(1100, y, 0xE6EDF3, value);
+    gfx_card(580, y, 1260, 100, 18, 0x1C2330);
+    gfx_text(620, y + 63, 34, 0x8B949E, text[label]);
+    gfx_text(1240, y + 63, 36, 0xF0F6FC, value);
+}
+
+static void size_text(char *out, size_t n, uint64_t mib) {
+    if (!info.ok) snprintf(out, n, "%s", text[NA]);
+    else snprintf(out, n, "%llu.%llu GiB", (unsigned long long)(mib / 1024),
+                  (unsigned long long)(mib % 1024 * 10 / 1024));
+}
+
+static void stat_card(int x, int label, uint64_t mib, uint32_t color) {
+    char v[64];
+    size_text(v, sizeof v, mib);
+    gfx_card(x, 300, 400, 200, 24, 0x1C2330);
+    gfx_card(x + 32, 332, 56, 8, 4, color);
+    gfx_text(x + 32, 390, 30, 0x8B949E, text[label]);
+    gfx_text(x + 32, 462, info.ok ? 54 : 40, 0xF0F6FC, v);
 }
 
 static void draw(int sel, int choice) {
-    char free_s[64], total_s[64];
-    snprintf(free_s, sizeof free_s, "%s", text[NA]);
-    snprintf(total_s, sizeof total_s, "%s", text[NA]);
-    if (info.ok) {
-        snprintf(free_s, sizeof free_s, "%llu MiB", (unsigned long long)info.free_mib);
-        snprintf(total_s, sizeof total_s, "%llu MiB", (unsigned long long)info.total_mib);
-    }
-    gfx_rect(0, 0, 1920, 1080, 0x0D1117);
-    gfx_rect(80, 160, 400, 760, 0x161B22);
-    gfx_text(80, 100, 0x58A6FF, "PS4 HDD Doctor");
+    uint64_t used = info.ok ? info.total_mib - info.free_mib : 0;
+    for (int y = 0; y < 1080; y += 8)
+        gfx_rect(0, y, 1920, 8, 0x0B0F17 + (uint32_t)(y / 90) * 0x000102);
+    gfx_card(80, 56, 72, 72, 20, 0x2F81F7);
+    gfx_rect(106, 74, 20, 36, 0xFFFFFF);
+    gfx_rect(98, 82, 36, 20, 0xFFFFFF);
+    gfx_text(176, 108, 46, 0xF0F6FC, "PS4 HDD Doctor");
+    gfx_card(80, 180, 440, 780, 28, 0x141A24);
     for (int i = DASH; i <= EXIT; i++) {
-        if (i == sel) gfx_rect(96, 190 + i * 90, 368, 68, 0x1F6FEB);
-        gfx_text(120, 236 + i * 90, 0xE6EDF3, text[i]);
+        int y = 210 + i * 96;
+        if (i == sel) gfx_card(100, y, 400, 76, 18, 0x2F81F7);
+        gfx_card(128, y + 30, 16, 16, 8, i == sel ? 0xFFFFFF : 0x485468);
+        gfx_text(170, y + 50, 34, i == sel ? 0xFFFFFF : 0xAAB4C3, text[i]);
     }
-    gfx_text(560, 220, 0xE6EDF3, text[sel]);
+    gfx_text(580, 250, 52, 0xF0F6FC, text[sel]);
     if (sel == DASH || sel == STOR) {
-        row(320, FREE, free_s);
-        row(390, TOTAL, total_s);
-        if (info.ok) gfx_text(560, 560, 0x8B949E, text[NOTE]);
+        stat_card(580, FREE, info.free_mib, 0x3FB950);
+        stat_card(1010, USED, used, 0x2F81F7);
+        stat_card(1440, TOTAL, info.total_mib, 0x8B949E);
+        gfx_card(580, 540, 1260, 36, 18, 0x273043);
+        if (info.ok) {
+            int w = (int)(1260 * used / info.total_mib);
+            if (w >= 36) gfx_card(580, 540, w, 36, 18,
+                                  info.free_mib < info.total_mib / 10 ? 0xF0B429 : 0x2F81F7);
+            gfx_text(580, 630, 28, 0x8B949E, text[NOTE]);
+        }
     }
     if (sel == DASH) {
-        row(460, HEALTH, text[NA]);
-        if (info.ok && info.free_mib < info.total_mib / 10) gfx_text(560, 640, 0xF0B429, text[LOW]);
+        row(680, HEALTH, text[NA]);
+        if (info.ok && info.free_mib < info.total_mib / 10)
+            gfx_text(580, 850, 32, 0xF0B429, text[LOW]);
     } else if (sel == STOR) {
-        row(460, SRC, info.ok ? info.path : text[NA]);
-        gfx_text(560, 800, 0x58A6FF, text[REFRESH]);
+        row(680, SRC, info.ok ? info.path : text[NA]);
     } else if (sel == DIAG) {
         char st[200];
         if (info.ok) snprintf(st, sizeof st, "%s", text[OK]);
         else snprintf(st, sizeof st, "%s (0x%08X)", text[FAIL], (unsigned)info.code);
-        row(320, STATUS, st);
-        row(390, SMART, text[NA]);
-        row(460, TEMP, text[NA]);
-        gfx_text(560, 800, 0x58A6FF, text[REFRESH]);
+        row(300, STATUS, st);
+        row(420, SMART, text[NA]);
+        row(540, TEMP, text[NA]);
     } else if (sel == SETT) {
         static const char *const names[] = {"English", "Русский", "Polski", "Українська"};
-        row(320, LANG, choice < 0 ? text[AUTO] : names[choice]);
-        gfx_text(560, 800, 0x58A6FF, text[CHANGE]);
+        row(300, LANG, choice < 0 ? text[AUTO] : names[choice]);
     } else {
-        gfx_text(560, 320, 0xE6EDF3, text[QUIT]);
+        gfx_text(580, 340, 36, 0xAAB4C3, text[QUIT]);
     }
+    if (sel == STOR || sel == DIAG) gfx_text(580, 930, 30, 0x58A6FF, text[REFRESH]);
+    if (sel == SETT) gfx_text(580, 930, 30, 0x58A6FF, text[CHANGE]);
     gfx_present();
 }
 

@@ -20,3 +20,4 @@ Język
 Krzyżyk: zmień język
 Naciśnij krzyżyk, aby wyjść.
 Automatyczny
+Zajęte

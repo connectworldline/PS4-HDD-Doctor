@@ -8,20 +8,29 @@
 #include <sys/statfs.h>
 #include <orbis/libkernel.h>
 #include <orbis/SystemService.h>
+#include <orbis/Pad.h>
+#include <orbis/UserService.h>
+#include "../../src/ui/gfx.h"
 
 // Do not use libc.a statvfs()/statfs() in v0.5.4: statvfs never fills its
 // output and statfs returns the descriptor. fstatfs() jumps to _fstatfs.
 int *__error(void); // libkernel errno, not declared by the SDK headers
 
+static char lines[8][256];
+static int count;
+
+static void show(void) {
+    gfx_rect(0, 0, 1920, 1080, 0x0D1117);
+    gfx_text(80, 110, 48, 0x58A6FF, "HDD Doctor Probe");
+    for (int i = 0; i < count; i++) gfx_text(80, 220 + i * 90, 30, 0xF0F6FC, lines[i]);
+    gfx_text(80, 1010, 30, 0x8B949E, "Circle: exit");
+    gfx_present();
+}
+
 static void report(const char *text) {
-    OrbisNotificationRequest req;
-    memset(&req, 0, sizeof req);
-    req.type = NotificationRequest;
-    req.targetId = -1;
-    snprintf(req.message, sizeof req.message, "%s", text);
     sceKernelDebugOutText(0, "[probe] %s\n", text);
-    sceKernelSendNotificationRequest(0, &req, sizeof req, 0);
-    sceKernelSleep(6);
+    if (count < 8) snprintf(lines[count++], sizeof lines[0], "%s", text);
+    show();
 }
 
 static void probe(const char *path) {
@@ -56,10 +65,22 @@ static void probe(const char *path) {
 
 int main(void) {
     static const char *const paths[] = {"/app0", "/download0", "/data", "/user", "/"};
+    int32_t user = 0;
+    int pad = -1;
+    if (gfx_init()) goto done;
+    show();
     sceSystemServiceHideSplashScreen();
     for (size_t i = 0; i < sizeof paths / sizeof *paths; i++) probe(paths[i]);
-    report("Storage probe finished.");
-    if (sceSystemServiceLoadExec("exit", NULL) < 0)
-        report("Exit failed. Close the app with the PS button.");
+    report("Finished. Take a photo of this screen.");
+    sceUserServiceInitialize(NULL);
+    if (scePadInit() == 0 && sceUserServiceGetInitialUser(&user) == 0)
+        pad = scePadOpen(user, 0, 0, NULL);
+    for (;;) {
+        OrbisPadData d;
+        if (pad >= 0 && scePadReadState(pad, &d) == 0 && (d.buttons & ORBIS_PAD_BUTTON_CIRCLE)) break;
+        sceKernelUsleep(16000);
+    }
+done:
+    sceSystemServiceLoadExec("exit", NULL);
     for (;;) sceKernelSleep(1);
 }
